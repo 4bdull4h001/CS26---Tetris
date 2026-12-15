@@ -1,26 +1,413 @@
+
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
+#include <cstdlib>
+#include <ctime>
+#include <raylib.h>
 using namespace std;
 
-Picture img; // Draw everything into this Picture and display() will show it in a window.
+Picture img;
 
-int main() {
-    img.W = 300;
-    img.H = 600;
+bool block_stopped = false;
 
-    cout << "Q: quit\n";
+double fall_timer = 0;
+double fall_delay = 0.8;
 
-    while (display(img, 60)) {
-        if (is_key_pressed('Q')) {
-            close_display();   // display() returns false next time, so the loop ends
-        }
-        // Your game goes here.
+int score = 0;
+
+const int ROWS = 25;
+const int COLS = 15;
+
+int board[ROWS][COLS] = {0};
+
+int shapes[7][4][2] = {
+
+    {
+        {0,0},
+        {0,1},
+        {0,2},
+        {0,3}
+    },
+
+    {
+        {0,0},
+        {0,1},
+        {1,0},
+        {1,1}
+    },
+
+    {
+        {0,0},
+        {0,1},
+        {0,2},
+        {1,1}
+    },
+
+    {
+        {0,0},
+        {1,0},
+        {2,0},
+        {2,1}
+    },
+
+    {
+        {0,1},
+        {1,1},
+        {2,0},
+        {2,1}
+    },
+
+    {
+        {0,1},
+        {0,2},
+        {1,0},
+        {1,1}
+    },
+
+    {
+        {0,0},
+        {0,1},
+        {1,1},
+        {1,2}
     }
+
+};
+
+int selected_block = 1;
+
+int block_x = 6;
+int block_y = 0;
+
+
+bool can_place(int new_x, int new_y)
+{
+    int i = 0;
+
+    while (i < 4)
+    {
+        int row = new_y + shapes[selected_block][i][0];
+        int col = new_x + shapes[selected_block][i][1];
+
+        if (row < 0 || row >= ROWS ||
+            col < 0 || col >= COLS)
+        {
+            return false;
+        }
+
+        if (board[row][col] == 1)
+        {
+            return false;
+        }
+
+        i++;
+    }
+
+    return true;
+}
+
+
+void draw_label(Picture &screen, int width, int height,
+                Color background, const char *label_text,
+                int textX, int textY, int fontSize,
+                Color textColor, int screenX, int screenY,
+                int &r, int &c)
+{
+    Image label = GenImageColor(width, height, background);
+
+    ImageDrawText(&label, label_text,
+                  textX, textY, fontSize, textColor);
+
+    Color *pixels = LoadImageColors(label);
+
+    r = 0;
+
+    while (r < height)
+    {
+        c = 0;
+
+        while (c < width)
+        {
+            int x = screenX + c;
+            int y = screenY + r;
+
+            if (x >= 0 && x < screen.W &&
+                y >= 0 && y < screen.H)
+            {
+                Color pixel = pixels[r * width + c];
+
+                screen.pic[y][x][0] = pixel.r;
+                screen.pic[y][x][1] = pixel.g;
+                screen.pic[y][x][2] = pixel.b;
+            }
+
+            c++;
+        }
+
+        r++;
+    }
+
+    UnloadImageColors(pixels);
+    UnloadImage(label);
+}
+
+
+void draw_board()
+{
+    int cell_size = 27;
+
+    int start_x = 280;
+    int start_y = 22;
+
+    int y = 0;
+
+    while (y < ROWS)
+    {
+        int x = 0;
+
+        while (x < COLS)
+        {
+            int px = start_x + x * cell_size;
+            int py = start_y + y * cell_size;
+
+            int r = 30;
+            int g = 30;
+            int b = 30;
+
+            if (board[y][x] == 1)
+            {
+                r = 0;
+                g = 200;
+                b = 255;
+            }
+
+            int i = py;
+
+            while (i < py + cell_size - 1)
+            {
+                int j = px;
+
+                while (j < px + cell_size - 1)
+                {
+                    img.pic[i][j][0] = r;
+                    img.pic[i][j][1] = g;
+                    img.pic[i][j][2] = b;
+
+                    j++;
+                }
+
+                i++;
+            }
+
+            x++;
+        }
+
+        y++;
+    }
+}
+
+
+void draw_block()
+{
+    int cell_size = 27;
+
+    int start_x = 280;
+    int start_y = 22;
+
+    int i = 0;
+
+    while (i < 4)
+    {
+        int x = start_x +
+                (block_x + shapes[selected_block][i][1]) * cell_size;
+
+        int y = start_y +
+                (block_y + shapes[selected_block][i][0]) * cell_size;
+
+        int j = y;
+
+        while (j < y + cell_size - 1)
+        {
+            int k = x;
+
+            while (k < x + cell_size - 1)
+            {
+                img.pic[j][k][0] = 0;
+                img.pic[j][k][1] = 255;
+                img.pic[j][k][2] = 255;
+
+                k++;
+            }
+
+            j++;
+        }
+
+        i++;
+    }
+}
+
+
+void clear_rows()
+{
+    int row = ROWS - 1;
+
+    while (row >= 0)
+    {
+        int full = 1;
+        int col = 0;
+
+        while (col < COLS)
+        {
+            if (board[row][col] == 0)
+            {
+                full = 0;
+                break;
+            }
+
+            col++;
+        }
+
+        if (full == 1)
+        {
+            score += 100;
+
+            int r = row;
+
+            while (r > 0)
+            {
+                int c = 0;
+
+                while (c < COLS)
+                {
+                    board[r][c] = board[r - 1][c];
+                    c++;
+                }
+
+                r--;
+            }
+
+            int c = 0;
+
+            while (c < COLS)
+            {
+                board[0][c] = 0;
+                c++;
+            }
+        }
+        else
+        {
+            row--;
+        }
+    }
+}
+
+
+int main()
+{
+    img.W = 1000;
+    img.H = 720;
+
+    srand(time(0));
+
+    selected_block = rand() % 7;
+
+    int r = 0;
+    int c = 0;
+
+    cout << "A: Move Left\n";
+    cout << "D: Move Right\n";
+    cout << "S: Move Down\n";
+    cout << "Q: Quit\n";
+
+    while (display(img, 60))
+    {
+        fall_timer += GetFrameTime();
+
+        if (fall_timer >= fall_delay)
+        {
+            if (can_place(block_x, block_y + 1))
+            {
+                block_y++;
+            }
+            else
+            {
+                block_stopped = true;
+            }
+
+            fall_timer = 0;
+        }
+
+        draw_board();
+        draw_block();
+
+        draw_label(img, 180, 45, DARKGRAY,
+                   TextFormat("SCORE: %d", score),
+                   10, 8, 22, WHITE, 720, 40, r, c);
+
+        if (is_key_pressed('Q'))
+        {
+            close_display();
+        }
+
+        if (is_key_pressed('D'))
+        {
+            if (can_place(block_x + 1, block_y))
+            {
+                block_x++;
+            }
+        }
+
+        if (is_key_pressed('A'))
+        {
+            if (can_place(block_x - 1, block_y))
+            {
+                block_x--;
+            }
+        }
+
+        if (is_key_pressed('S'))
+        {
+            if (can_place(block_x, block_y + 1))
+            {
+                block_y++;
+            }
+        }
+
+        if (block_stopped == true)
+        {
+            int i = 0;
+
+            while (i < 4)
+            {
+                int row = block_y + shapes[selected_block][i][0];
+                int col = block_x + shapes[selected_block][i][1];
+
+                board[row][col] = 1;
+
+                i++;
+            }
+
+            clear_rows();
+
+            selected_block = rand() % 7;
+
+            block_x = 6;
+            block_y = 0;
+
+            block_stopped = false;
+
+            if (!can_place(block_x, block_y))
+            {
+                cout << "GAME OVER!" << endl;
+                close_display();
+            }
+        }
+    }
+
+    close_display();
 
     return 0;
 }
-
 
 /*
 Build and run on Windows (in the w64devkit terminal that comes with the raylib installer):
