@@ -1,4 +1,3 @@
-
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
@@ -22,7 +21,6 @@ const int COLS = 15;
 int board[ROWS][COLS] = {0};
 
 int shapes[7][4][2] = {
-
     {
         {0,0},
         {0,1},
@@ -78,12 +76,10 @@ int selected_block = 1;
 
 int block_x = 6;
 int block_y = 0;
-
-
+///////////////////////////////////////////////
 bool can_place(int new_x, int new_y)
 {
     int i = 0;
-
     while (i < 4)
     {
         int row = new_y + shapes[selected_block][i][0];
@@ -105,8 +101,7 @@ bool can_place(int new_x, int new_y)
 
     return true;
 }
-
-
+////////////////////////////////////////////////////
 void draw_label(Picture &screen, int width, int height,
                 Color background, const char *label_text,
                 int textX, int textY, int fontSize,
@@ -150,8 +145,7 @@ void draw_label(Picture &screen, int width, int height,
     UnloadImageColors(pixels);
     UnloadImage(label);
 }
-
-
+////////////////////////////////////////////////////
 void draw_board()
 {
     int cell_size = 27;
@@ -176,7 +170,7 @@ void draw_board()
 
             if (board[y][x] == 1)
             {
-                r = 0;
+                r = 100;
                 g = 200;
                 b = 255;
             }
@@ -205,8 +199,7 @@ void draw_board()
         y++;
     }
 }
-
-
+//////////////////////////////////////////////////////////////////////////////////
 void draw_block()
 {
     int cell_size = 27;
@@ -245,63 +238,16 @@ void draw_block()
         i++;
     }
 }
-
-
-void clear_rows()
+//////////////////////////////////////////////////////////////////////
+void rotate_block()
 {
-    int row = ROWS - 1;
+   if(rotation==1){
+shapes[selected_block][1][0]
 
-    while (row >= 0)
-    {
-        int full = 1;
-        int col = 0;
-
-        while (col < COLS)
-        {
-            if (board[row][col] == 0)
-            {
-                full = 0;
-                break;
-            }
-
-            col++;
-        }
-
-        if (full == 1)
-        {
-            score += 100;
-
-            int r = row;
-
-            while (r > 0)
-            {
-                int c = 0;
-
-                while (c < COLS)
-                {
-                    board[r][c] = board[r - 1][c];
-                    c++;
-                }
-
-                r--;
-            }
-
-            int c = 0;
-
-            while (c < COLS)
-            {
-                board[0][c] = 0;
-                c++;
-            }
-        }
-        else
-        {
-            row--;
-        }
-    }
+   }
+    shapes[selected_block][i][1]==0
 }
-
-
+//////////////////////////////////////////////////////////////////////
 int main()
 {
     img.W = 1000;
@@ -386,8 +332,6 @@ int main()
 
                 i++;
             }
-
-            clear_rows();
 
             selected_block = rand() % 7;
 
