@@ -241,11 +241,67 @@ void draw_block()
 //////////////////////////////////////////////////////////////////////
 void rotate_block()
 {
-   if(rotation==1){
-shapes[selected_block][1][0]
+    int rotated[4][2];
+    int original[4][2];
 
-   }
-    shapes[selected_block][i][1]==0
+    int min_row = 1000;
+    int min_col = 1000;
+
+    int i = 0;
+
+    while (i < 4)
+    {
+        original[i][0] = shapes[selected_block][i][0];
+        original[i][1] = shapes[selected_block][i][1];
+
+        rotated[i][0] = shapes[selected_block][i][1];
+        rotated[i][1] = -shapes[selected_block][i][0];
+
+        if (rotated[i][0] < min_row)
+        {
+            min_row = rotated[i][0];
+        }
+
+        if (rotated[i][1] < min_col)
+        {
+            min_col = rotated[i][1];
+        }
+
+        i++;
+    }
+
+    i = 0;
+
+    while (i < 4)
+    {
+        rotated[i][0] -= min_row;
+        rotated[i][1] -= min_col;
+
+        i++;
+    }
+
+    i = 0;
+
+    while (i < 4)
+    {
+        shapes[selected_block][i][0] = rotated[i][0];
+        shapes[selected_block][i][1] = rotated[i][1];
+
+        i++;
+    }
+
+    if (!can_place(block_x, block_y))
+    {
+        i = 0;
+
+        while (i < 4)
+        {
+            shapes[selected_block][i][0] = original[i][0];
+            shapes[selected_block][i][1] = original[i][1];
+
+            i++;
+        }
+    }
 }
 //////////////////////////////////////////////////////////////////////
 int main()
@@ -268,6 +324,11 @@ int main()
     while (display(img, 60))
     {
         fall_timer += GetFrameTime();
+
+        if (is_key_pressed(' '))
+    {
+     rotate_block();
+    }
 
         if (fall_timer >= fall_delay)
         {
