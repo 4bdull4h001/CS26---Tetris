@@ -1,3 +1,4 @@
+
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
@@ -11,7 +12,7 @@ Picture img;
 bool block_stopped = false;
 
 double fall_timer = 0;
-double fall_delay = 0.8;
+double fall_delay = 0.5;
 
 int score = 0;
 
@@ -304,6 +305,82 @@ void rotate_block()
     }
 }
 //////////////////////////////////////////////////////////////////////
+void clear_rows()
+{
+    int cleared = 0;
+
+    int y = ROWS - 1;
+
+    while (y >= 0)
+    {
+        bool full = true;
+
+        int x = 0;
+
+        while (x < COLS)
+        {
+            if (board[y][x] == 0)
+            {
+                full = false;
+                break;
+            }
+
+            x++;
+        }
+
+        if (full)
+        {
+            int row = y;
+
+            while (row > 0)
+            {
+                int col = 0;
+
+                while (col < COLS)
+                {
+                    board[row][col] = board[row - 1][col];
+
+                    col++;
+                }
+
+                row--;
+            }
+
+            int col = 0;
+
+            while (col < COLS)
+            {
+                board[0][col] = 0;
+
+                col++;
+            }
+
+            cleared++;
+        }
+        else
+        {
+            y--;
+        }
+    }
+
+    if (cleared == 1)
+    {
+        score += 100;
+    }
+    else if (cleared == 2)
+    {
+        score += 300;
+    }
+    else if (cleared == 3)
+    {
+        score += 500;
+    }
+    else if (cleared == 4)
+    {
+        score += 800;
+    }
+}
+//////////////////////////////////////////////////////////////////////
 int main()
 {
     img.W = 1000;
@@ -326,9 +403,9 @@ int main()
         fall_timer += GetFrameTime();
 
         if (is_key_pressed(' '))
-    {
-     rotate_block();
-    }
+        {
+            rotate_block();
+        }
 
         if (fall_timer >= fall_delay)
         {
@@ -393,6 +470,8 @@ int main()
 
                 i++;
             }
+
+            clear_rows();
 
             selected_block = rand() % 7;
 
