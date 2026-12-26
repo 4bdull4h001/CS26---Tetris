@@ -400,6 +400,12 @@ int main()
 
     while (display(img, 60))
     {
+
+        if (score >= 1000)
+        {
+    fall_delay = 0.2;
+        }
+
         fall_timer += GetFrameTime();
 
         if (is_key_pressed(' '))
@@ -427,6 +433,17 @@ int main()
         draw_label(img, 180, 45, DARKGRAY,
                    TextFormat("SCORE: %d", score),
                    10, 8, 22, WHITE, 720, 40, r, c);
+
+          draw_label(img, 180, 45, DARKGRAY,
+                   TextFormat("<-- A"),
+                   10, 8, 22, BLACK, 720, 90, r, c);  
+           draw_label(img, 180, 45, DARKGRAY,
+                   TextFormat("D -->"),
+                   10, 8, 22, BLACK, 790, 90, r, c);     
+                   
+            draw_label(img, 180, 45, DARKGRAY,
+           "S: V",
+           10, 8, 22, BLACK, 790, 140, r, c);       
 
         if (is_key_pressed('Q'))
         {
